@@ -1,0 +1,10 @@
+﻿litros_reais,nivel_final,posto,litros_pagos,nivel_inicial,diferenca,veiculo,veredicto,analise_ia_meta
+9.08,,,9.0,,-0.08,Hyundai Tucson 2012 (Simulador),Abastecimento Seguro e Confiável,
+8.45,,,4.5,,-3.95,Hyundai Tucson 2012 (Simulador),Abastecimento Seguro e Confiável,
+8.69,,petronas,8.0,,-0.69,Hyundai Tucson 2012,Abastecimento Seguro e Confiável,
+8.84,,shell,9.0,,0.16,Hyundai Tucson 2012,Abastecimento Seguro e Confiável,
+7.67,22.67,petronas,8.0,15.0,0.33,Hyundai Tucson 2012,Abastecimento Seguro e Confiável,
+7.38,22.38,posto shell,10.0,15.0,2.62,Hyundai Tucson 2012,ALERTA DE FRAUDE (Bomba Baixa),"[Meta Llama / AI Agent Alert]: Anomalia crítica detectada no posto 'posto shell'. O motorista pagou 10.0L, mas o sistema registrou apenas 7.38L (Diferença de 2.62L). Padrão compatível com subabastecimento (bomba baixa). Recomenda-se contestação imediata com base na auditoria do Filtro de Kalman."
+7.38,22.38,posto shell,7.5,15.0,0.12,Hyundai Tucson 2012,Abastecimento Seguro e Confiável,[Meta Llama / AI Agent Status]: Abastecimento verificado e seguro no posto 'posto shell'. Volume pago (7.5L) em total conformidade com a variação real de 7.38L monitorada na central do veículo.
+7.52,22.52,Posto Shell,12.0,15.0,4.48,Hyundai Tucson 2012,ALERTA DE FRAUDE (Bomba Baixa),"[Meta Llama / AI Agent Alert]: Anomalia crítica detectada no posto 'Posto Shell'. O motorista pagou 12.0L, mas o sistema registrou apenas 7.52L (Diferença de 4.48L). Padrão compatível com subabastecimento (bomba baixa). Recomenda-se contestação imediata com base na auditoria do Filtro de Kalman."
+7.52,22.52,Posto Shell,7.5,15.0,-0.02,Hyundai Tucson 2012,Abastecimento Seguro e Confiável,[Meta Llama / AI Agent Status]: Abastecimento verificado e seguro no posto 'Posto Shell'. Volume pago (7.5L) em total conformidade com a variação real de 7.52L monitorada na central do veículo.
