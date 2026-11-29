@@ -1,0 +1,54 @@
+{
+  "_id": "ObjectId('...')",
+  "brand": "Hyundai",
+  "model": "Tucson",
+  "trim": "2.0 16V Gasolina",
+  "year_start": 2004,
+  "year_end": 2013,
+  "tank_capacity_liters": 58.0,
+  "obd_protocol_preference": "ISO 15765-4 CAN",
+  "tank_calibration_curve": {
+    "a": -0.0002,
+    "b": 1.02,
+    "c": -0.5
+  }
+}
+
+{
+  "_id": "ObjectId('...')",
+  "name": "Posto Ipiranga - Av. Paulista",
+  "cnpj": "00.000.000/0001-00",
+  "location": {
+    "type": "Point",
+    "coordinates": [-46.6565, -23.5615] 
+  },
+  "reputation_score": 98.5, 
+  "total_audits": 142,
+  "fraud_flags": 1
+}
+
+{
+  "_id": "ObjectId('...')",
+  "user_id": "ObjectId('...')",
+  "vehicle_id": "ObjectId('...')",
+  "station_id": "ObjectId('...')", 
+  "status": "COMPLETED",
+  
+  "telemetry": {
+    "kalman_variance_q": 0.001,
+    "level_start_pct": 14.50,
+    "level_end_pct": 31.75,
+    "smartphone_tilt_pitch": 1.2, 
+    "smartphone_tilt_roll": -0.5  
+  },
+  
+  "calculations": {
+    "liters_calculated_by_app": 10.01,
+    "liters_claimed_by_pump": 10.00,
+    "difference_liters": 0.01,
+    "margin_of_error_pct": 0.8 
+  },
+  
+  "timestamp_start": "2026-10-05T08:00:00Z",
+  "timestamp_end": "2026-10-05T08:05:30Z"
+}

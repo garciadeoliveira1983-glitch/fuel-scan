@@ -181,63 +181,87 @@ async def main(page: ft.Page):
     botao_simular = ft.Button("▶ Iniciar Simulação", on_click=rodar_simulacao)
     botao_bt = ft.Button("Ligar Vgate OBD2", on_click=conectar_bluetooth)
 
-   # --- LÓGICA DE AUDITORIA COM FÓRMULA VISUAL E IA DA META ---
+  # --- LÓGICA DE AUDITORIA UNIFICADA (VOLUME + QUALIDADE + MODO SEGURO) ---
     def auditar_clicado(e):
         if dados_telemetria["variacao"] == 0.0:
             resultado.value = "Por favor, execute a telemetria antes de auditar!"
             resultado.color = "orange"
             page.update()
             return
-            
+
         try:
             nome_posto = input_posto.value.strip() if input_posto.value else "Posto Desconhecido"
             litros_pagos = float(input_litros.value)
-            
+
             ni = dados_telemetria["inicial"]
             nf = dados_telemetria["final"]
             litros_reais = dados_telemetria["variacao"]
-            diferenca = litros_pagos - litros_reais
-            
-            veredicto_txt = "ALERTA DE FRAUDE (Bomba Baixa)" if diferenca > 0.5 else "Abastecimento Seguro e Confiável"
-            cor_texto = "red" if diferenca > 0.5 else "green"
+            diferenca = round(litros_pagos - litros_reais, 2)
 
-            # Prepara o payload para validação e auditoria
+            # Leitura de qualidade química (usa 0.0 se ainda não houver coleta de LTFT na pista)
+            ltft_base = float(dados_telemetria.get("ltft_baseline", 1.5))
+            ltft_pos = float(dados_telemetria.get("ltft_pos", 1.5))
+            delta_ltft = round(ltft_pos - ltft_base, 2)
+
+            alerta_volume = diferenca > 0.5
+            alerta_qualidade = delta_ltft > 10.0
+
+            if alerta_volume and alerta_qualidade:
+                veredicto_txt = "ALERTA DUPLO (Volume + Adulteração Química)"
+                cor_texto = "red"
+            elif alerta_volume:
+                veredicto_txt = "ALERTA DE DIVERGÊNCIA VOLUMÉTRICA"
+                cor_texto = "red"
+            elif alerta_qualidade:
+                veredicto_txt = "ALERTA DE ADULTERAÇÃO QUÍMICA (Excesso de Etanol)"
+                cor_texto = "red"
+            else:
+                veredicto_txt = "Abastecimento Seguro e Confiável"
+                cor_texto = "green"
+
             dados_auditoria = {
                 "veiculo": "Hyundai Tucson 2012",
                 "posto": nome_posto,
+                "combustivel_pago": "gasolina",
                 "litros_reais": litros_reais,
                 "litros_pagos": litros_pagos,
                 "nivel_inicial": ni,
                 "nivel_final": nf,
-                "diferenca": round(diferenca, 2),
-                "veredicto": veredicto_txt
+                "diferenca": diferenca,
+                "ltft_baseline": ltft_base,
+                "ltft_pos": ltft_pos,
+                "delta_ltft": delta_ltft,
+                "alerta_qualidade": alerta_qualidade,
+                "veredicto": veredicto_txt,
             }
 
-            # Aciona o agente de IA da Meta
             auditor = MetaAIAuditor()
             parecer_ia = auditor.analisar_telemetria_fraude(dados_auditoria)
 
-            # Montagem da fórmula visual enriquecida com a IA
             formula_visual = (
                 f"⛽ Partida: {ni}L  |  ➕ Abastecido (Sensor): +{litros_reais}L  |  🟰 Total Final: {nf}L\n"
+                f"🧪 Injeção (LTFT): Baseline {ltft_base:+.2f}% -> Pós {ltft_pos:+.2f}% (Delta: {delta_ltft:+.2f}%)\n"
                 f"────────────────────────────────────────\n"
                 f"Veredicto: {veredicto_txt}\n"
-                f"🤖 Parecer da IA (Meta): {parecer_ia}\n"
+                f"🤖 Parecer da IA: {parecer_ia}\n"
                 f"Posto: {nome_posto} | Nota Fiscal: {litros_pagos}L vs Real: {litros_reais}L"
             )
 
             salvar_auditoria({
                 **dados_auditoria,
-                "analise_ia_meta": parecer_ia
+                "analise_ia_meta": parecer_ia,
             })
-            
+
             resultado.value = formula_visual
             resultado.color = cor_texto
-            
+
         except ValueError:
             resultado.value = "Por favor, insira um valor numérico válido para os litros."
             resultado.color = "red"
-        
+        except Exception as exc:
+            resultado.value = f"Erro inesperado na auditoria: {exc}"
+            resultado.color = "red"
+
         page.update()
 
         
