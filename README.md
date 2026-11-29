@@ -1,25 +1,28 @@
+# Fuel Scan — Intelligent Vehicle Telemetry & AI Fuel Auditing
 
-# Fuel Scan — Intelligent Vehicle Telemetry & Meta AI Auditing
-
-Fuel Scan is an automotive IoT and telemetry auditing application designed to protect consumers against fuel pump sub-delivery scams and volumetric fraud. The system pairs real-time 1D Kalman Filtering on OBD2 signals with Meta's open-weights AI reasoning agents to provide an immutable, verifiable audit trail at the pump.
+Fuel Scan is an automotive IoT and telemetry auditing application designed to protect drivers and fleets against **volumetric fraud (pump skimming)** and **chemical fuel adulteration (excess ethanol/solvents)**. The system combines a wire-level SAE J1979 (ELM327) hexadecimal parser, a 1D Kalman Filter, and an AI reasoning agent operating in **Safe Mode**.
 
 ## Core Architecture
 
-1. **Stochastic Ingestion Layer (1D Kalman Filter):** Fuel tank sensors suffer from severe mechanical sloshing and noise. The embedded 1D Kalman filter converges high-variance raw telemetry into a stable volumetric calculation.
-2. **Strict Data Contract (Pydantic):** Runtime payload validation via `AuditoriaPayload` ensures type safety and data integrity before downstream inference.
-3. **Meta AI Reasoning Engine (`MetaAIAuditor`):** Translates physical telemetry metrics into actionable, natural-language legal and consumer alerts using Meta's open-weights models.
-4. **Local Persistence & Export:** Deterministic session logging into JSON and automated CSV compilation for consumer defense records.
+1. **Wire-Level OBD2 / ELM327 Protocol (`obd_protocol.py`):** Async initialization (`ATZ`, `ATE0`, `ATL0`, `ATS1`, `ATSP0`) and strict hexadecimal parsing for SAE J1979 PIDs:
+   * `PID 2F` — Fuel Tank Level Input (Volumetric audit)
+   * `PID 06` / `PID 07` — Short-Term and Long-Term Fuel Trim (`STFT` / `LTFT` chemical anomaly detection)
+2. **Stochastic Filtering (`kalman.py`):** Embedded 1D Kalman Filter ($Q=0.05$, $R=4.0$) that removes mechanical sloshing and sensor noise to calculate true refueled volume.
+3. **Strict Data Contract (`models.py`):** Runtime Pydantic validation (`AuditoriaPayload`) enforcing physical bounds for both volumetric deltas and post-refuel `LTFT` shifts.
+4. **Safe Mode AI Auditor (`ia_meta.py`):** Evaluates volumetric and chemical discrepancies and emits neutral, technical alerts — explicitly advising drivers **never to confront station staff**, recommending NFC-e retention and anonymous reporting to regulatory bodies (ANP / IPEM).
+5. **Local Persistence & Export (`database.py`):** Structured JSON logging and one-click CSV export (`relatorio_auditorias.csv`) for consumer defense and regulatory evidence.
 
 ## Project Structure
 
 ```text
 teste-scanner-tucson/
 ├── app_movel.py              # Main Flet UI and async event lifecycle
-├── ia_meta.py                # Meta AI agent integration and inference engine
-├── models.py                 # Pydantic data contract and schema validation
-├── kalman.py                 # 1D Kalman Filter stochastic implementation
+├── obd_protocol.py           # SAE J1979 / ELM327 hex parser and async driver
+├── teste_elm327.py           # Wire-level ELM327 emulator (Volume + E57 ethanol test)
+├── ia_meta.py                # AI auditing engine (Volume + Chemical + Safe Mode)
+├── models.py                 # Pydantic data contracts and runtime validation
+├── kalman.py                 # 1D Kalman Filter implementation
 ├── database.py               # JSON persistence and CSV report exporter
-├── simulador_tanque.py       # Deterministic OBD2 test dataset generator
-├── relatorio_auditorias.csv  # Exported audit log
-└── requirements.txt          # Production dependencies
-```
+├── simulador_tanque.py       # Stochastic tank refill simulator
+├── requirements.txt          # Production dependencies
+└── .gitignore                # Excludes cache and environment secrets
