@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fuel Scan — Telemetria OBD2 (Android Web Bluetooth)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #2563eb;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    h1 { margin: 0; font-size: 1.3rem; }
+    .subtitle { margin: 0; font-size: 0.85rem; color: var(--muted); }
+    label { font-size: 0.82rem; color: var(--muted); display: flex; flex-direction: column; gap: 4px; }
+    input {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0b1220;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    button {
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); }
+    .btn-success { background: var(--success); }
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .metric-box {
+      background: #0b1220;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .metric-label { font-size: 0.75rem; color: var(--muted); }
+    .metric-value { font-size: 1.15rem; font-weight: 700; margin-top: 2px; }
+    .status {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      background: #0b1220;
+      border-left: 4px solid var(--primary);
+      word-break: break-word;
+    }
+    .status.ok { border-left-color: var(--success); color: #86efac; }
+    .status.err { border-left-color: var(--danger); color: #fca5a5; }
+    .status.warn { border-left-color: var(--warning); color: #fcd34d; }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="card">
+      <h1>Fuel Scan — Auditoria OBD2</h1>
+      <p class="subtitle">Web Bluetooth (Chrome Android) + Filtro de Kalman 1D na nuvem.</p>
+      <div id="statusBox" class="status">Pronto para conectar ao scanner Vgate iCar Pro BLE.</div>
+    </section>
+
+    <section class="card">
+      <label>
+        Token de Acesso (API)
+        <input id="apiToken" type="password" placeholder="Cole o FUELSCAN_API_TOKEN" autocomplete="off" />
+      </label>
+      <label>
+        Veículo
+        <input id="veiculo" type="text" value="Hyundai Tucson 2012" />
+      </label>
+      <div class="row">
+        <label>
+          Tanque (Litros)
+          <input id="capacidade" type="number" step="0.5" value="58" />
+        </label>
+        <label>
+          Cidade (SP)
+          <input id="cidade" type="text" value="Itu" />
+        </label>
+      </div>
+      <label>
+        Nome do Posto / Bandeira
+        <input id="posto" type="text" placeholder="Ex.: Posto Bandeira Sul" />
+      </label>
+      <button id="btnConectar" class="btn-primary">Conectar Vgate OBD2 (Bluetooth)</button>
+    </section>
+
+    <section class="card">
+      <div class="metrics">
+        <div class="metric-box">
+          <div class="metric-label">Nível Inicial</div>
+          <div id="mInicial" class="metric-value">-- L</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Kalman (Filtrado)</div>
+          <div id="mFiltrado" class="metric-value">-- L</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Variação Real</div>
+          <div id="mVariacao" class="metric-value">+0.00 L</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">Amostras</div>
+          <div id="mAmostras" class="metric-value">0</div>
+        </div>
+      </div>
+
+      <label>
+        Litros Pagos na Bomba (Nota Fiscal)
+        <input id="litrosPagos" type="number" step="0.01" placeholder="Ex.: 20.00" />
+      </label>
+      <button id="btnFinalizar" class="btn-success" disabled>Finalizar e Auditar Fraude</button>
+    </section>
+  </main>
+
+  <script src="/web_bluetooth_vgate.js"></script>
+  <script>
+    const statusBox = document.getElementById("statusBox");
+    const btnConectar = document.getElementById("btnConectar");
+    const btnFinalizar = document.getElementById("btnFinalizar");
+    const inputToken = document.getElementById("apiToken");
+
+    const mInicial = document.getElementById("mInicial");
+    const mFiltrado = document.getElementById("mFiltrado");
+    const mVariacao = document.getElementById("mVariacao");
+    const mAmostras = document.getElementById("mAmostras");
+
+    let clienteBLE = null;
+
+    // Recupera o token apenas durante a sessão ativa da aba
+    const tokenSalvo = sessionStorage.getItem("fuelscan_token");
+    if (tokenSalvo) inputToken.value = tokenSalvo;
+
+    function definirStatus(texto, tipo = "") {
+      statusBox.textContent = texto;
+      statusBox.className = tipo ? `status ${tipo}` : "status";
+    }
+
+    if (!navigator.bluetooth) {
+      definirStatus(
+        "Web Bluetooth indisponível neste navegador. Use Google Chrome no Android sob HTTPS.",
+        "warn"
+      );
+      btnConectar.disabled = true;
+    }
+
+    btnConectar.addEventListener("click", async () => {
+      const token = inputToken.value.trim();
+      const veiculo = document.getElementById("veiculo").value.trim();
+      const capacidade = parseFloat(document.getElementById("capacidade").value);
+      const cidade = document.getElementById("cidade").value.trim();
+      const posto = document.getElementById("posto").value.trim() || "Posto Não Informado";
+
+      if (!token) {
+        definirStatus("Informe o Token de Acesso antes de conectar.", "warn");
+        return;
+      }
+      if (!veiculo || Number.isNaN(capacidade) || capacidade <= 10) {
+        definirStatus("Preencha o veículo e a capacidade válida do tanque.", "warn");
+        return;
+      }
+
+      sessionStorage.setItem("fuelscan_token", token);
+      btnConectar.disabled = true;
+      definirStatus("Abrindo sessão na nuvem e procurando scanner Vgate BLE...");
+
+      try {
+        clienteBLE = new FuelScanWebBluetooth(window.location.origin, token, (dados) => {
+          mInicial.textContent = `${dados.nivel_inicial_litros.toFixed(2)} L`;
+          mFiltrado.textContent = `${dados.nivel_filtrado_litros.toFixed(2)} L`;
+          mVariacao.textContent = `+${dados.variacao_litros.toFixed(2)} L`;
+          mAmostras.textContent = String(dados.amostras_processadas);
+
+          if (dados.amostras_processadas >= 3) {
+            btnFinalizar.disabled = false;
+          }
+        });
+
+        await clienteBLE.conectarEIniciar({
+          veiculo,
+          capacidadeTanque: capacidade,
+          postoNome: posto,
+          cidade,
+        });
+
+        definirStatus("Vgate conectado! Lendo tanque em tempo real (mínimo 3 amostras).", "ok");
+      } catch (err) {
+        definirStatus(`Erro ao conectar: ${err.message}`, "err");
+        btnConectar.disabled = false;
+      }
+    });
+
+    btnFinalizar.addEventListener("click", async () => {
+      const litrosPagos = parseFloat(document.getElementById("litrosPagos").value);
+      if (Number.isNaN(litrosPagos) || litrosPagos <= 0) {
+        definirStatus("Digite a quantidade de litros pagos na bomba.", "warn");
+        return;
+      }
+      if (!clienteBLE) return;
+
+      btnFinalizar.disabled = true;
+      definirStatus("Finalizando auditoria no servidor...");
+
+      try {
+        const res = await clienteBLE.finalizarAuditoria(litrosPagos);
+        const ehFraude = res.veredicto.includes("FRAUDE");
+        definirStatus(
+          `${res.veredicto} | Posto: ${res.posto_nome} | Pago: ${res.litros_pagos}L | Real (Kalman): ${res.litros_reais}L | Diferença: ${res.diferenca_litros}L`,
+          ehFraude ? "err" : "ok"
+        );
+      } catch (err) {
+        definirStatus(`Falha ao finalizar auditoria: ${err.message}`, "err");
+      } finally {
+        btnConectar.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

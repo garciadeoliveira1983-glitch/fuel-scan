@@ -1,17 +1,13 @@
 services:
   - type: web
-    name: fuel-scan-api
+    name: fuelscan-telemetria
     runtime: python
-    rootDir: backend
+    plan: free
     buildCommand: pip install -r requirements.txt
-    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    startCommand: uvicorn telemetria_api:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     envVars:
-      - key: MONGODB_URI
-        sync: false
-      - key: MONGODB_DB_NAME
-        value: fuel_scan_db
-      - key: FUEL_SCAN_API_KEY
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: FUELSCAN_API_TOKEN
         generateValue: true
-      - key: CORS_ORIGINS
-        value: https://seu-dominio-ou-app.com
