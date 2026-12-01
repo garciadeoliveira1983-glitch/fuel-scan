@@ -8,10 +8,10 @@ class FuelScanWebBluetooth {
     this.apiToken = apiToken;
     this.onAtualizacaoUI = onAtualizacaoUI;
 
-    // UUIDs padrão do Vgate iCar Pro BLE 4.0
-    this.SERVICE_UUID = 0xfff0;
-    this.NOTIFY_UUID = 0xfff1;
-    this.WRITE_UUID = 0xfff2;
+    // UUIDs completos de 128 bits (obrigatório para Bluefy iOS e compatível com Chrome Android)
+    this.SERVICE_UUID = "0000fff0-0000-1000-8000-00805f9b34fb";
+    this.NOTIFY_UUID = "0000fff1-0000-1000-8000-00805f9b34fb";
+    this.WRITE_UUID = "0000fff2-0000-1000-8000-00805f9b34fb";
 
     this.device = null;
     this.writeChar = null;
