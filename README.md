@@ -1,28 +1,26 @@
-# Fuel Scan — Intelligent Vehicle Telemetry & AI Fuel Auditing
+# Fuel Scan — Intelligent Vehicle Telemetry & Meta AI Auditing
 
-Fuel Scan is an automotive IoT and telemetry auditing application designed to protect drivers and fleets against **volumetric fraud (pump skimming)** and **chemical fuel adulteration (excess ethanol/solvents)**. The system combines a wire-level SAE J1979 (ELM327) hexadecimal parser, a 1D Kalman Filter, and an AI reasoning agent operating in **Safe Mode**.
+Fuel Scan is an automotive telemetry and fraud-auditing application designed to help drivers identify volumetric discrepancies (short delivery / "bomba baixa") and fuel quality anomalies (such as elevated fuel trim / chemical adulteration indicators) using 1D Kalman Filtering, structured visual reports, and AI reasoning.
 
-## Core Architecture
+## Key Features
 
-1. **Wire-Level OBD2 / ELM327 Protocol (`obd_protocol.py`):** Async initialization (`ATZ`, `ATE0`, `ATL0`, `ATS1`, `ATSP0`) and strict hexadecimal parsing for SAE J1979 PIDs:
-   * `PID 2F` — Fuel Tank Level Input (Volumetric audit)
-   * `PID 06` / `PID 07` — Short-Term and Long-Term Fuel Trim (`STFT` / `LTFT` chemical anomaly detection)
-2. **Stochastic Filtering (`kalman.py`):** Embedded 1D Kalman Filter ($Q=0.05$, $R=4.0$) that removes mechanical sloshing and sensor noise to calculate true refueled volume.
-3. **Strict Data Contract (`models.py`):** Runtime Pydantic validation (`AuditoriaPayload`) enforcing physical bounds for both volumetric deltas and post-refuel `LTFT` shifts.
-4. **Safe Mode AI Auditor (`ia_meta.py`):** Evaluates volumetric and chemical discrepancies and emits neutral, technical alerts — explicitly advising drivers **never to confront station staff**, recommending NFC-e retention and anonymous reporting to regulatory bodies (ANP / IPEM).
-5. **Local Persistence & Export (`database.py`):** Structured JSON logging and one-click CSV export (`relatorio_auditorias.csv`) for consumer defense and regulatory evidence.
+1. **1D Kalman Filter (`kalman.py`):** Smooths noisy fuel level readings and tank sloshing to estimate real fuel variation (`litros_reais`).
+2. **Unified Auditing & Alerts (`app_movel.py`):** Evaluates volume differences (`diferenca > 0.5 L`) and long-term fuel trim shifts (`delta_ltft > 10.0%`), supporting four verdicts:
+   - *Abastecimento Seguro e Confiável*
+   - *ALERTA DE DIVERGÊNCIA VOLUMÉTRICA*
+   - *ALERTA DE ADULTERAÇÃO QUÍMICA*
+   - *ALERTA DUPLO (Volume + Adulteração Química)*
+3. **Clear Visual Layout & Simple Summary:** Separates data into **Antes do Abastecimento** and **Dados do Abastecimento** tables alongside a plain-language summary card and chemical alert simulation controls.
+4. **Local Persistence, CSV Export & Async Cloud Sync (`database.py`, `sync_client.py`):** Saves audit history locally, exports CSV reports, and sends validated payloads asynchronously to the cloud API with SHA-256 vehicle hashing (zero PII) and local offline queue fallback.
 
 ## Project Structure
 
 ```text
-teste-scanner-tucson/
-├── app_movel.py              # Main Flet UI and async event lifecycle
-├── obd_protocol.py           # SAE J1979 / ELM327 hex parser and async driver
-├── teste_elm327.py           # Wire-level ELM327 emulator (Volume + E57 ethanol test)
-├── ia_meta.py                # AI auditing engine (Volume + Chemical + Safe Mode)
-├── models.py                 # Pydantic data contracts and runtime validation
+fuel-scan/
+├── app_movel.py              # Main Flet UI, simulation, alerts, history & async sync trigger
+├── ia_meta.py                # Audit analysis and natural-language/technical verdicts
+├── sync_client.py            # Pydantic payload validation, SHA-256 hashing, API client & offline queue
 ├── kalman.py                 # 1D Kalman Filter implementation
-├── database.py               # JSON persistence and CSV report exporter
-├── simulador_tanque.py       # Stochastic tank refill simulator
-├── requirements.txt          # Production dependencies
-└── .gitignore                # Excludes cache and environment secrets
+├── database.py               # Local JSON persistence and CSV export
+├── relatorio_auditorias.csv  # Exported audit report
+└── requirements.txt          # Project dependencies

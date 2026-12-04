@@ -2,6 +2,7 @@ import flet as ft
 import time
 import random
 import asyncio
+from typing import List
 from bleak import BleakScanner, BleakClient
 from ia_meta import MetaAIAuditor
 from sync_client import FuelScanSyncClient, montar_payload_auditoria
@@ -9,6 +10,9 @@ from sync_client import FuelScanSyncClient, montar_payload_auditoria
 # Importação dos nossos módulos
 from kalman import FiltroKalman1D
 from database import salvar_auditoria, ler_historico, exportar_para_csv
+from ranking_models import MetricasAgregadasPosto, ResultadoRankingPosto
+from ranking_engine import gerar_top10_cidade_sp
+from ranking_view import RankingSPView
 
 # ==========================================
 # 0. Configurações Bluetooth (UART / ELM327)
@@ -51,10 +55,10 @@ def calcular_nivel_combustivel(resposta_hex):
 # ==========================================
 async def main(page: ft.Page):
     page.title = "Fuel Scanner - Telemetria Inteligente"
-    page.vertical_alignment = ft.MainAxisAlignment.CENTER
+    page.vertical_alignment = ft.MainAxisAlignment.START
     page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
     page.padding = 20
-    page.scroll = ft.ScrollMode.AUTO
+    page.scroll = None
     page.theme_mode = ft.ThemeMode.DARK
 
     # Títulos e Cabeçalho
@@ -180,10 +184,6 @@ async def main(page: ft.Page):
         botao_auditar.disabled = False
         page.update()
 
-        botao_simular.disabled = False
-        botao_auditar.disabled = False
-        page.update()
-
     def simular_alerta_quimico(e):
         dados_telemetria["ltft_baseline"] = 1.5
         dados_telemetria["ltft_pos"] = 15.0
@@ -196,7 +196,6 @@ async def main(page: ft.Page):
     # Campos de Entrada de Dados
     input_posto = ft.TextField(label="Nome do Posto / Bandeira", width=350, height=45)
     input_litros = ft.TextField(
-        
         label="Litros pagos na bomba (Nota Fiscal)?",
         keyboard_type=ft.KeyboardType.NUMBER,
         width=350,
@@ -238,7 +237,6 @@ async def main(page: ft.Page):
             litros_reais = dados_telemetria["variacao"]
             diferenca = round(litros_pagos - litros_reais, 2)
 
-            # Leitura de qualidade química (usa valores padrão se ainda não houver coleta de LTFT na pista)
             ltft_base = float(dados_telemetria.get("ltft_baseline", 1.5))
             ltft_pos = float(dados_telemetria.get("ltft_pos", 1.5))
             delta_ltft = round(ltft_pos - ltft_base, 2)
@@ -485,22 +483,127 @@ async def main(page: ft.Page):
         border_radius=10,
     )
 
+    # --- RANKING DE POSTOS POR CIDADE (SP) • FREEMIUM VS. PAGO ---
+    def obter_ranking_sp_demo(cidade: str) -> List[ResultadoRankingPosto]:
+        base_exemplo = [
+            MetricasAgregadasPosto(
+                posto_id="sp-itu-01",
+                nome="Posto Bandeira Sul",
+                cidade="Itu",
+                endereco="Av. Dr. Otaviano Pereira Mendes, 450",
+                latitude=-23.2642,
+                longitude=-47.2991,
+                total_auditorias_reais=14,
+                auditorias_sem_alerta_volume=14,
+                auditorias_sem_alerta_quimico=13,
+                auditorias_recentes_90d=9,
+                url_google_maps="https://www.google.com/maps/search/?api=1&query=-23.2642,-47.2991",
+                url_waze="https://waze.com/ul?ll=-23.2642,-47.2991&navigate=yes",
+            ),
+            MetricasAgregadasPosto(
+                posto_id="sp-itu-02",
+                nome="Auto Posto Estância",
+                cidade="Itu",
+                endereco="Rod. Waldomiro Corrêa de Camargo, 1200",
+                latitude=-23.2710,
+                longitude=-47.3105,
+                total_auditorias_reais=8,
+                auditorias_sem_alerta_volume=8,
+                auditorias_sem_alerta_quimico=7,
+                auditorias_recentes_90d=5,
+                url_google_maps="https://www.google.com/maps/search/?api=1&query=-23.2710,-47.3105",
+                url_waze="https://waze.com/ul?ll=-23.2710,-47.3105&navigate=yes",
+            ),
+            MetricasAgregadasPosto(
+                posto_id="sp-itu-03",
+                nome="Posto Nova Itu",
+                cidade="Itu",
+                endereco="Rua Paula Souza, 810",
+                latitude=-23.2601,
+                longitude=-47.2920,
+                total_auditorias_reais=6,
+                auditorias_sem_alerta_volume=5,
+                auditorias_sem_alerta_quimico=6,
+                auditorias_recentes_90d=4,
+                url_google_maps="https://www.google.com/maps/search/?api=1&query=-23.2601,-47.2920",
+                url_waze="https://waze.com/ul?ll=-23.2601,-47.2920&navigate=yes",
+            ),
+            MetricasAgregadasPosto(
+                posto_id="sp-itu-04",
+                nome="Posto Centro Histórico",
+                cidade="Itu",
+                endereco="Praça Padre Miguel, 120",
+                latitude=-23.2635,
+                longitude=-47.2980,
+                total_auditorias_reais=5,
+                auditorias_sem_alerta_volume=5,
+                auditorias_sem_alerta_quimico=4,
+                auditorias_recentes_90d=3,
+                url_google_maps="https://www.google.com/maps/search/?api=1&query=-23.2635,-47.2980",
+                url_waze="https://waze.com/ul?ll=-23.2635,-47.2980&navigate=yes",
+            ),
+        ]
+        return gerar_top10_cidade_sp(base_exemplo, cidade)
+
+    view_ranking_sp = RankingSPView(
+        page=page,
+        cidades_sp=["Itu", "Sorocaba", "Campinas", "São Paulo"],
+        obter_ranking_cidade=obter_ranking_sp_demo,
+        plano_inicial="free",
+    )
+
+    conteudo_auditoria = ft.Column(
+        controls=[
+            titulo,
+            subtitulo,
+            status_db_txt,
+            status_bt_txt,
+            ft.Divider(),
+            ft.Row([botao_bt, botao_simular], alignment=ft.MainAxisAlignment.CENTER),
+            ft.Divider(),
+            painel_telemetria,
+            ft.Divider(),
+            input_posto,
+            input_litros,
+            botao_auditar,
+            painel_resultado,
+            botao_historico,
+            botao_alerta_quimico,
+        ],
+        horizontal_alignment=ft.CrossAxisAlignment.CENTER,
+        spacing=10,
+        scroll=ft.ScrollMode.AUTO,
+        expand=True,
+    )
+
+    conteudo_auditoria.visible = True
+    view_ranking_sp.visible = False
+
+    def abrir_aba_auditoria(e):
+        conteudo_auditoria.visible = True
+        view_ranking_sp.visible = False
+        page.update()
+
+    def abrir_aba_ranking(e):
+        conteudo_auditoria.visible = False
+        view_ranking_sp.visible = True
+        view_ranking_sp.atualizar_ranking()
+        page.update()
+
+    barra_abas = ft.Row(
+        controls=[
+            ft.Button("Auditoria", on_click=abrir_aba_auditoria),
+            ft.OutlinedButton("Ranking SP", on_click=abrir_aba_ranking),
+        ],
+        alignment=ft.MainAxisAlignment.CENTER,
+        spacing=12,
+    )
+
     page.add(
-        titulo,
-        subtitulo,
-        status_db_txt,
-        status_bt_txt,
+        barra_abas,
         ft.Divider(),
-        ft.Row([botao_bt, botao_simular], alignment=ft.MainAxisAlignment.CENTER),
-        ft.Divider(),
-        painel_telemetria,
-        ft.Divider(),
-        input_posto,
-        input_litros,
-        botao_auditar,
-        painel_resultado,
-        botao_historico,
-        botao_alerta_quimico
+        conteudo_auditoria,
+        view_ranking_sp,
     )
 
 
